@@ -12,7 +12,7 @@ type Filter = "All" | Level | "Done";
 type Live = Item & { level: Level; closed?: string };
 
 const NOW = 14 * 60; // The brief says it is 2 pm on Monday, 4 January 2027.
-const views = ["Emails", "Who decides", "No reply or leave", "Junk and undo", "How it is built"];
+const views = ["18 emails", "Who decides", "No reply or leave", "Junk and undo", "25 staff and Gmail"];
 const firstSim: Sim = { step: 0, leave: false, replied: false };
 const newId = () => crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
@@ -122,6 +122,7 @@ export default function Triage() {
   </Card>;
 
   return <div className="space-y-4 pb-24">
+    <h2 className="font-semibold">What the manager sees in 10 seconds</h2>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <Card><p className="text-sm">Urgent cases open</p><p className="text-3xl font-semibold">{urgent.length} <span className="whitespace-nowrap text-base font-normal">({count(urgent)} {count(urgent) === 1 ? "email" : "emails"})</span></p>
         <p className={`text-sm font-medium ${late.length ? "text-red-700" : "text-green-700"}`}>{late.length ? `${late.length} ${late.length === 1 ? "case" : "cases"} past 1 hour` : "None past 1 hour"}</p></Card>
@@ -136,8 +137,9 @@ export default function Triage() {
 
     <Sections label="Email Triage sections" names={views} current={view} onPick={setView} />
 
-    {view === "Emails" && <>
+    {view === "18 emails" && <>
       <p className="text-sm">Counts are emails. Emails about one case share a card.</p>
+      <p className="text-sm"><b>In the real system, a case closes by itself when our staff reply.</b> “Mark as answered” is for this demo, or for an answer by phone.</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter emails">
         {(["All", ...levels, "Done"] as Filter[]).map(f => <Button key={f} className="rounded-full!" variant={f === filter ? "default" : "outline"} aria-pressed={f === filter} onClick={() => setFilter(f)}>{f} {count(inFilter(f))}</Button>)}
       </div>
@@ -148,7 +150,7 @@ export default function Triage() {
 
     {view === "Who decides" && <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Card><h2 className="mb-2 font-semibold">Runs by itself</h2><List of={["Reads only the shared addresses", "Finds the job number and links emails about the same job", "Sets the level and the owner", "Checks who is on leave", "Sends reminders", "Files emails that need no action", "Holds junk", "Compares the sender’s address with our contact list"]} /></Card>
+        <Card><h2 className="mb-2 font-semibold">Runs by itself</h2><List of={["Reads only the shared addresses", "Finds the job number and links emails about the same job", "Sets the level and the owner", "Checks who is on leave", "Sends reminders", "Closes the case when our staff reply", "Files emails that need no action", "Holds junk", "Compares the sender’s address with our contact list"]} /></Card>
         <Card><h2 className="mb-2 font-semibold">A person decides</h2><List of={["Prices", "Promises to customers", "Sailing changes", "Payments and bank changes", "Releasing or deleting junk", "Changing these rules"]} /></Card>
       </div>
       <Card><h2 className="mb-2 font-semibold">How urgent is it?</h2>
@@ -161,7 +163,7 @@ export default function Triage() {
 
     {view === "Junk and undo" && <>
       <Card><h2 className="mb-2 font-semibold">How junk is removed safely</h2>
-        <List of={["Junk gets a label and leaves the inbox. It is not deleted.", "It is held for 30 days. One person checks a short list every day.", "We do not use Gmail Trash, because Trash deletes by itself after 30 days.", "The system never sends these to junk: known contacts, job numbers, invoices, or anything about payment.", "“Not junk” puts the email back and remembers the sender."]} /></Card>
+        <List of={["Junk gets a label and nobody gets an alert. It is not deleted.", "It is held for 30 days. One person checks a short list every day.", "We do not use Gmail Trash, because Trash deletes by itself after 30 days.", "The system never sends these to junk: known contacts, job numbers, invoices, or anything about payment.", "“Not junk” puts the email back and remembers the sender."]} /></Card>
       <h2 className="font-semibold">In junk now</h2>
       {all.some(i => i.level === "Junk") ? all.filter(i => i.level === "Junk").map(card) : <Card>Junk is empty.</Card>}
       <Card><h2 className="mb-2 font-semibold">Log</h2>
@@ -179,13 +181,22 @@ export default function Triage() {
       </div>
     </>}
 
-    {view === "How it is built" && <>
+    {view === "25 staff and Gmail" && <>
+      <Card><h2 className="mb-2 font-semibold">What changes for the 25 staff</h2>
+        <List of={["Today, everyone gets every email. In this design, group copies stop coming to your inbox. You get a Google Chat alert only for the emails you own.", "You reply to all in Google Groups, so the group stays copied. You do not press anything else.", "Every person has a named cover for leave.", "Every email stays in the group, so anyone can still look it up."]} /></Card>
+      <Card><div className="mb-2 flex flex-wrap items-center gap-2"><h2 className="font-semibold">How it connects to Gmail</h2><Badge>Planned</Badge></div>
+        <ol className="list-decimal space-y-1 pl-5 text-sm">
+          <li><b>Copy.</b> One staff member joins every shared address, so their Gmail gets a copy of each email.</li>
+          <li><b>Label.</b> A Gmail filter labels those copies. The script reads only that label.</li>
+          <li><b>Sort.</b> Every 5 minutes, Google Apps Script applies the rules from a Google Sheet, checks leave in Google Calendar, and writes the level, owner and next step in the Sheet.</li>
+          <li><b>Alert.</b> Google Chat tells the owner.</li>
+          <li><b>Close.</b> When our staff reply with the group copied, the script closes the case and stops the reminders.</li>
+        </ol>
+        <p className="mt-2 text-sm text-neutral-600">We ask the main admin only if scripts or Chat alerts are blocked. If the script stops, emails still arrive in the group.</p></Card>
       <Card><h2 className="mb-2 font-semibold">How this stops emails being missed again</h2>
-        <List of={["One owner from the first minute.", "The first person to take an email locks it, so two people do not reply.", "A check every hour finds any email with no owner.", "A weekly review of wrongly sorted emails improves the rules.", "Every person has a named cover."]} /></Card>
-      <Card><h2 className="mb-2 font-semibold">Planned with Google Workspace</h2>
-        <List of={["Google Groups Collaborative Inbox for Marketing and Operation. A group owner can turn it on, without the main admin.", "Apps Script sorts new group mail. It reads only the shared addresses.", "A Google Sheet holds the rules, owners, cover list and log.", "Google Chat sends the alerts. Google Calendar shows who is on leave.", "We ask the main admin only if group settings or scripts are blocked."]} /></Card>
+        <List of={["Every hour, a check finds any email with no owner.", "Every week, we review wrongly sorted emails and improve the rules."]} /></Card>
       <Card><h2 className="mb-2 font-semibold">Private emails stay private</h2>
-        <p className="text-sm">Emails 8, 13 and 14 went to people, not to a shared address. The system does not read them. Each person can turn on the same filters in their own Gmail.</p></Card>
+        <p className="text-sm">Emails 8, 13 and 14 went to people, not to a shared address, so the system does not read them. The script runs in one person’s Gmail, with their approval, and cannot open anyone else’s inbox.</p></Card>
     </>}
 
     <p className="text-sm text-neutral-600">The time here is Monday, 4 January 2027, 2 pm. This is a design: the results are prepared to show the rules, not read from Gmail. The sample does not say who has replied, so every case starts as not answered.</p>
@@ -221,7 +232,7 @@ function NoReply({ sim, setSim }: { sim: Sim; setSim: (s: Sim) => void }) {
     <Card><h2 className="font-semibold">Try it: one new urgent email arrives</h2>
       <p className="mb-3 text-sm text-neutral-600">A customer asks where their cargo is. This is an extra example, not one of the 18.</p>
       <ol className="space-y-2 text-sm">{steps.slice(0, sim.step + 1).map(([time, text], n) => <li key={time} className={`rounded-md p-2 ${n === 3 ? "bg-red-100 text-red-800" : n > 0 ? "bg-amber-100 text-amber-900" : "bg-neutral-100"}`}><b>{time}.</b> {text}</li>)}
-        {sim.replied && <li className="rounded-md bg-green-100 p-2 text-green-800"><b>{last ? "Mr Tan" : owner} replied.</b> The clock stops and all reminders end.</li>}</ol>
+        {sim.replied && <li className="rounded-md bg-green-100 p-2 text-green-800"><b>{last ? "Mr Tan" : owner} replied.</b> The system sees the reply, closes the case and stops the reminders.</li>}</ol>
       <div className="mt-3 flex flex-wrap gap-2">
         {!sim.replied && !last && <Button onClick={() => setSim({ ...sim, step: sim.step + 1 })}>Nobody replies: next step</Button>}
         {!sim.replied && <Button variant="outline" onClick={() => setSim({ ...sim, replied: true })}>{last ? "Mr Tan" : owner} replies</Button>}

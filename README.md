@@ -92,11 +92,13 @@ Every action is an entry in an append-only log, so undo and redo are recorded to
 A clickable design. The 18 results are prepared to show the rules. Nothing reads Gmail.
 
 - **Top cards**: what the manager sees in 10 seconds
-- **Emails**: all 18 emails with level, owner, next step, reason and rule number. Press **Show email** to read the original
+- **18 emails**: all 18 emails with level, owner, next step, reason and rule number. Press **Show email** to read the original
 - **Who decides**: what runs by itself, what a person decides, and the rules
 - **No reply or leave**: click through the reminders for one extra example email
 - **Junk and undo**: safe junk removal, the log, undo and redo, and Reset demo
-- **How it is built**: prevention, and the planned Google Workspace set-up
+- **25 staff and Gmail**: what changes for staff, the planned Gmail connection, prevention, and privacy
+
+In the planned system a case closes by itself when staff reply. **Mark as answered** is for the demo, or for an answer by phone.
 
 Emails about the same problem share one card: 1 and 4 (J101), and 6 and 12 (J102). Actions are saved in this browser under `triage-log`.
 
